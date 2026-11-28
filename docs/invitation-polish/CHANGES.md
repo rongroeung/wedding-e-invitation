@@ -1395,3 +1395,18 @@ tsc and `next build` are clean. All test media and settings were reverted.
 - **Checked** with 4 portrait and 2 landscape test photos at 390 px: portraits 170×226 in pairs, landscapes 350 wide; at 1440 px the masonry is unchanged.
 
 tsc and `next build` are clean. Test data, theme, frame size and gallery restored.
+
+## A long guest name no longer shrinks the whole cover
+
+- **Cause:** the cover was zoomed as one piece to the scale its one-line rows needed, and the guest's name is one of them. A long name with titles («ឯ.ឧ នាយឧត្តមសេនីយ៍ ប៉ោ ភក្តិ និង លោកជំទាវ») therefore made the crest, the couple's names, the date and the button small with it.
+- **Fix:**
+  - The guest's name has its own `FitGroup` (min 0.6): it shrinks alone, and past 60 % it wraps to two lines.
+  - `FitGroup` now ignores lines that belong to a nested group, and still fits to height when it has no lines of its own.
+  - Widths are measured as layout widths (`offsetWidth`), so an inner group's fit is unaffected by the outer zoom.
+- **Checked** (Khmer theme, frame on):
+  - at 369×640: short name vs long name gave the same cover zoom (1.045), couple's names 214 px and date 12.8 px; the long name alone at 0.754, on one line;
+  - at 320×568: same result (long name at 0.76);
+  - desktop 1919×948 / 1366×768 unchanged;
+  - screenshots reviewed.
+
+**Opening sound playing by itself:** no code change. Re-tested: with the browser allowing sound, it plays on arrival; on a first visit, phone and desktop browsers refuse any sound until the guest's first touch (NotAllowedError), and it starts on that touch.

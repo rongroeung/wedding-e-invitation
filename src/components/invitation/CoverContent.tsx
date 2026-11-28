@@ -97,10 +97,13 @@ export function CoverContent({
           <span className="cv-up">{wedding.subtitle}</span>
         </p>
       )}
-      {/* the guest's name on one line: it sets the cover's scale */}
-      <div className="cv-fit">
+      {/* the guest's name on one line. A long name (titles and all) shrinks
+          on its own, to 60%, then wraps to two lines: it no longer sets the
+          scale of the whole cover, which made the crest, the couple's names
+          and the date small along with it. */}
+      <FitGroup min={0.6} className="cv-fit">
         <Fit className={`cv-guest ${name.latin ? "cv-guest-latin" : ""}`}>{name.text}</Fit>
-      </div>
+      </FitGroup>
 
       {!Number.isNaN(date.getTime()) && <DateGrid date={date} />}
 

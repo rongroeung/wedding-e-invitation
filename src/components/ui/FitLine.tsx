@@ -13,6 +13,11 @@ const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
  * names, say) keep the same size. Nothing grows past its designed size, and a
  * line is never squeezed below `min` of it: past that it wraps after all,
  * which beats unreadable type.
+ *
+ * Groups may nest: a line inside an inner group is that group's business
+ * only. (The cover is zoomed as one to fit the screen, but a long guest name
+ * shrinks on its own, in its own group, and does not make the whole cover —
+ * crest, names, date — smaller with it.)
  */
 export function FitGroup({
   as: Tag = "div",
@@ -56,8 +61,11 @@ export function FitGroup({
     if (!el) return;
     let frame = 0;
     const fit = () => {
-      const cells = Array.from(el.querySelectorAll<HTMLElement>("[data-fit]"));
-      if (!cells.length) return;
+      // this group's own lines, not those of a group nested inside it
+      const cells = Array.from(el.querySelectorAll<HTMLElement>("[data-fit]")).filter(
+        (c) => c.parentElement?.closest(".fit-group") === el,
+      );
+      if (!cells.length && !(zoom && fitHeight > 0)) return;
       // measure on one line and at full size, whatever the last pass decided
       el.removeAttribute("data-fit-wrap");
       if (zoom) {
@@ -70,7 +78,8 @@ export function FitGroup({
       for (const cell of cells) {
         const inner = cell.firstElementChild as HTMLElement | null;
         if (!inner) continue;
-        const natural = inner.getBoundingClientRect().width / current;
+        // layout widths, like `room`: unaffected by a zoom on an outer group
+        const natural = inner.offsetWidth / current;
         const room = cell.clientWidth;
         if (natural > 0 && room > 0) {
           scale = Math.min(scale, room / natural);
