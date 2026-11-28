@@ -122,9 +122,17 @@ export function FitGroup({
     fit();
     // only a change of width can change the fit (the zoom itself changes the
     // height, and must not set off another round)
-    let width = el.getBoundingClientRect().width;
+    /*
+     * A zoomed group watches the width it is drawn at (its own zoom changes its
+     * layout width, and must not set off another round). Any other group
+     * watches its layout width: inside a zoomed group (the guest's name in the
+     * cover) that changes when the outer zoom does, though the width on screen
+     * may not, and the line must be fitted again — or it overflows.
+     */
+    const measureW = () => (zoom ? el.getBoundingClientRect().width : el.clientWidth);
+    let width = measureW();
     const ro = new ResizeObserver(() => {
-      const w = el.getBoundingClientRect().width;
+      const w = measureW();
       if (Math.abs(w - width) < 0.5) return;
       width = w;
       schedule();

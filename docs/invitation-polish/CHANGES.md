@@ -1410,3 +1410,16 @@ tsc and `next build` are clean. Test data, theme, frame size and gallery restore
   - screenshots reviewed.
 
 **Opening sound playing by itself:** no code change. Re-tested: with the browser allowing sound, it plays on arrival; on a first visit, phone and desktop browsers refuse any sound until the guest's first touch (NotAllowedError), and it starts on that touch.
+
+## Cover: frameless themes back to size, long guest name centred
+
+- **Too big on frameless themes (9, 10, …):** the previous change let the cover grow (`grow` 1.3) when its box had spare room. On a frameless card the whole screen is the box, so the crest and the couple's names grew too large. Removed (CoverContent no longer passes `grow`). Theme 2 keeps its full size from the rise into the frame bands, which never depended on growing.
+- **Long guest name off-centre and overflowing on Theme 2:**
+  - **Cause:** the name's own group was fitted, then the cover's zoom changed. That changes the name's room in layout pixels but not its width on screen, which is what the group watched, so it was never fitted again. The text then ran past its line, starting from the left.
+  - **Fix:** a group that is not itself zoomed watches its layout width (`clientWidth`); a zoomed group still watches its drawn width, so its own zoom can't loop.
+- **Checked** at 380×640 with «ឯ.ឧ នាយឧត្តមសេនីយ៍ ប៉ោ ភក្តិ និង លោកជំទាវ»:
+  - Theme 2, garden and chandelier, frame on and off: the name at 0.71–0.72, text 274–275 px in a 276 px line, centred (52→328 in 52→328);
+  - frameless chandelier: cover zoom 1, names 240 px;
+  - desktop unchanged;
+  - screenshots reviewed.
+- **Opening sound:** no change. Browsers refuse sound on a first visit until the guest's first touch; this cannot be overridden by a page.

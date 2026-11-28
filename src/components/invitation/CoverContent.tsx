@@ -78,7 +78,7 @@ export function CoverContent({
      * rows (the guest's name, the time line) need, applied to every line, the
      * crest, the names and the gaps alike, as the invitation pages do.
      */
-    <FitGroup zoom min={0.62} fitHeight={fitHeight} grow={fitHeight ? 1.3 : 1} className="cv">
+    <FitGroup zoom min={0.62} fitHeight={fitHeight} className="cv">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <Flourish role="crest" className="cv-crest" />
 
