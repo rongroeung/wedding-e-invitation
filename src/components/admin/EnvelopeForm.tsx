@@ -47,6 +47,7 @@ export function EnvelopeForm({ wedding }: { wedding: Wedding }) {
     videoPosterId: wedding.videoPosterId,
     videoSkipLabel: wedding.videoSkipLabel,
     videoFrame: wedding.videoFrame,
+    videoSound: wedding.videoSound,
 
     frameEmboss: wedding.frameEmboss,
     frameDepth: wedding.frameDepth,
@@ -324,6 +325,13 @@ export function EnvelopeForm({ wedding }: { wedding: Wedding }) {
                   <option value="original">{t("ទំហំដើមរបស់វីដេអូ")}</option>
                 </Select>
               </Field>
+
+              <Toggle
+                label={t("បើកសំឡេងវីដេអូជាលំនាំដើម")}
+                hint={t("ភ្លេងផ្ទៃខាងក្រោយស្ងាត់ពេលវីដេអូមានសំឡេង · កម្មវិធីរុករកខ្លះ (ជាពិសេស iPhone) អាចមិនអនុញ្ញាត — ពេលនោះវីដេអូចាក់ស្ងាត់ ហើយភ្ញៀវចុច «បើកសំឡេង»")}
+                checked={form.videoSound}
+                onChange={(v) => set("videoSound", v)}
+              />
 
               <MediaUpload
                 label={t("រូបភាពគម្រប (បង្ហាញពេលកំពុងផ្ទុក)")}

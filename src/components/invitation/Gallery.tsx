@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { GalleryImage } from "@/lib/db/schema";
 import { PHOTO_W, photoSrc } from "@/lib/media";
+import { useImage } from "@/lib/imageLoader";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { CARD_SCROLL_ID } from "./CardShell";
 
@@ -117,12 +118,7 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
         className="tappable flex max-h-[92vh] w-full max-w-[94vw] flex-col items-center px-4 text-center"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={photoSrc(current.mediaId, current.url, PHOTO_W.wide)}
-          alt={current.caption || "អនុស្សាវរីយ៍"}
-          className="max-h-[84vh] w-auto max-w-full animate-scaleIn rounded-xl object-contain shadow-2xl"
-        />
+        <LightboxPhoto key={current.id} image={current} />
         <figcaption className="mt-4 text-sm text-champagne/85 khmer-wrap">
           {current.caption}
           <span className="ml-3 font-latin text-xs text-champagne/50">
@@ -151,14 +147,7 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
             >
               <span className="relative block overflow-hidden rounded-2xl bg-gold-sheen p-[1.5px]">
                 <span className="block overflow-hidden rounded-[14px] bg-cream">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={photoSrc(image.mediaId, image.url, PHOTO_W.tile)}
-                    alt={image.caption || "អនុស្សាវរីយ៍"}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
-                  />
+                  <Tile image={image} />
                 </span>
                 {image.caption && (
                   <span className="gallery-caption khmer-wrap">
@@ -173,5 +162,87 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
 
       {mounted && lightbox ? createPortal(lightbox, document.body) : null}
     </section>
+  );
+}
+
+/** A gallery tile: its percentage until it has arrived (lib/imageLoader), then the photo. */
+function Tile({ image }: { image: GalleryImage }) {
+  const { url, progress, done } = useImage(photoSrc(image.mediaId, image.url, PHOTO_W.tile));
+  if (!done || !url)
+    return (
+      <span className="gallery-loading">
+        <LoadingRing progress={progress} />
+      </span>
+    );
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={url}
+      alt={image.caption || "អនុស្សាវរីយ៍"}
+      decoding="async"
+      className="w-full animate-fadeIn transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
+    />
+  );
+}
+
+/**
+ * The opened photo, at full size. Until it has arrived the tile's smaller copy
+ * stands in for it (already fetched, so never an empty dark screen), with the
+ * full size's percentage over it. Opening a photo moves it to the front of
+ * the queue.
+ */
+function LightboxPhoto({ image }: { image: GalleryImage }) {
+  const big = useImage(photoSrc(image.mediaId, image.url, PHOTO_W.wide), true);
+  const small = useImage(photoSrc(image.mediaId, image.url, PHOTO_W.tile), true);
+  const alt = image.caption || "អនុស្សាវរីយ៍";
+  const shown = big.done ? big.url : small.done ? small.url : null;
+  return (
+    <span className="relative flex min-h-[40vh] w-full items-center justify-center">
+      {shown && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={shown}
+          alt={alt}
+          className={`max-h-[84vh] w-auto max-w-full animate-scaleIn rounded-xl object-contain shadow-2xl transition-[filter] duration-500 ${
+            big.done ? "" : "blur-[2px] brightness-75"
+          }`}
+        />
+      )}
+      {!big.done && (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <LoadingRing progress={big.progress} light />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A thin gold ring filling up, with the percentage in the middle. */
+export function LoadingRing({ progress, light = false }: { progress: number; light?: boolean }) {
+  const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  return (
+    <span
+      className={`loading-ring ${light ? "loading-ring-light" : ""}`}
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-label="កំពុងផ្ទុក"
+    >
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r={r} className="loading-ring-track" />
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          className="loading-ring-fill"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct / 100)}
+        />
+      </svg>
+      <span className="loading-ring-pct">{pct}%</span>
+    </span>
   );
 }

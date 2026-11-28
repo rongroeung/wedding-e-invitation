@@ -19,6 +19,7 @@ export function FitGroup({
   className,
   min = 0.6,
   zoom = false,
+  fitHeight = 0,
   children,
 }: {
   as?: ElementType;
@@ -31,6 +32,13 @@ export function FitGroup({
    * only the long lines and they end up smaller than the short ones.
    */
   zoom?: boolean;
+  /**
+   * With `zoom`: also keep the whole block within this share (0–1) of its
+   * parent's height, so a block sized against a tall box (the cover on a
+   * frameless desktop card) never runs off the top and bottom of it, and
+   * keeps a margin above and below. 0 = width only.
+   */
+  fitHeight?: number;
   children: ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
@@ -58,8 +66,16 @@ export function FitGroup({
         if (natural > 0 && room > 0) scale = Math.min(scale, room / natural);
       }
       const wraps = scale < min;
+      let fit = scale >= 1 ? 1 : Math.max(min, scale * 0.995);
+      const parent = el.parentElement;
+      if (zoom && fitHeight > 0 && parent) {
+        const cs = getComputedStyle(parent);
+        const room = (parent.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) * fitHeight;
+        const natural = el.getBoundingClientRect().height;
+        if (room > 0 && natural > room) fit = Math.min(fit, Math.max(0.4, (room / natural) * 0.995));
+      }
       // a hair under the exact fit, so rounding never tips a line over
-      const fitted = scale >= 1 ? "1" : Math.max(min, scale * 0.995).toFixed(3);
+      const fitted = fit >= 1 ? "1" : fit.toFixed(3);
       if (zoom) {
         // the whole block at one scale; the lines themselves stay at full size
         if (Number(fitted) < 1) {
@@ -89,12 +105,22 @@ export function FitGroup({
       schedule();
     });
     ro.observe(el);
+    // the room it must fit: a change of the parent's height matters too
+    let roomH = el.parentElement?.clientHeight ?? 0;
+    const roParent = new ResizeObserver(() => {
+      const h = el.parentElement?.clientHeight ?? 0;
+      if (Math.abs(h - roomH) < 0.5) return;
+      roomH = h;
+      schedule();
+    });
+    if (fitHeight > 0 && el.parentElement) roParent.observe(el.parentElement);
     document.fonts?.ready.then(schedule).catch(() => {});
     return () => {
       cancelAnimationFrame(frame);
       ro.disconnect();
+      roParent.disconnect();
     };
-  }, [min, zoom]);
+  }, [min, zoom, fitHeight]);
 
   return (
     <Tag ref={box} className={`fit-group ${className ?? ""}`}>

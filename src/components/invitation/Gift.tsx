@@ -2,6 +2,8 @@
 
 import type { Wedding } from "@/lib/db/schema";
 import { mediaSrc } from "@/lib/media";
+import { useImage } from "@/lib/imageLoader";
+import { LoadingRing } from "./Gallery";
 import { FlourishDivider } from "@/components/ui/Ornaments";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 
@@ -15,6 +17,8 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
  */
 export function Gift({ wedding }: { wedding: Wedding }) {
   const qr = mediaSrc(wedding.giftQrMediaId, wedding.giftQrUrl);
+  // fetched once the letter is opened (lib/imageLoader)
+  const loaded = useImage(qr);
   if (!wedding.giftEnabled || !qr) return null;
 
   return (
@@ -27,13 +31,14 @@ export function Gift({ wedding }: { wedding: Wedding }) {
         </p>
 
         <div className="reveal card-panel gold-border mx-auto max-w-[19rem] rounded-2xl px-5 py-7 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={qr}
-            alt="KHQR"
-            loading="lazy"
-            className="mx-auto w-full max-w-[15rem] rounded-xl bg-white"
-          />
+          {loaded.done && loaded.url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={loaded.url} alt="KHQR" className="mx-auto w-full max-w-[15rem] animate-fadeIn rounded-xl bg-white" />
+          ) : (
+            <span className="mx-auto flex aspect-square w-full max-w-[15rem] items-center justify-center rounded-xl bg-white/70">
+              <LoadingRing progress={loaded.progress} />
+            </span>
+          )}
 
           {wedding.giftAccountName && (
             <>

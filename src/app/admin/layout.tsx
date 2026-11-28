@@ -77,7 +77,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {ctx.weddingId ? (
-            children
+            /*
+             * Keyed by the workspace: a switch refreshes the server data, but
+             * the forms are client components that copied their values into
+             * state when they first mounted and would keep showing the old
+             * wedding. A new key mounts the page afresh with the new data.
+             */
+            <div key={ctx.weddingId} className="contents">
+              {children}
+            </div>
           ) : (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
               {prefs.lang === "en" ? (

@@ -126,7 +126,8 @@ export function FrameEdge({
     >
       {join}
       {suite}
-      <span className="overflow-hidden" style={half}>
+      {/* frame-band-half: the cover keeps clear of it (CardShell, "data-bands") */}
+      <span className="frame-band-half overflow-hidden" style={half}>
         <FrameArt
           src={src}
           tint={frame.tint}

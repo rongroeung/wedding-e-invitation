@@ -53,6 +53,8 @@ export function Cover({
           wedding={wedding}
           guest={guest}
           reveal={reveal}
+          // never edge to edge: a margin of paper above and below
+          fitHeight={0.9}
           action={
             <button type="button" onClick={onOpen} className="btn-gold cv-open min-w-[200px] khmer-wrap">
               {wedding.openButton}

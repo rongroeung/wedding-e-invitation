@@ -36,11 +36,14 @@ export function PreWeddingVideo({
   gone,
   onDone,
   frame = "portrait",
+  sound = false,
 }: {
   source: VideoSource;
   skipLabel: string;
   /** "portrait": the size of the invitation, filled · "original": the film's own shape */
   frame?: string;
+  /** start with the film's sound on, when the browser allows it */
+  sound?: boolean;
   /** Finished: fade out, and be unmounted a moment later. */
   gone: boolean;
   /** Called once, when the film has finished or the guest has said carry on. */
@@ -50,7 +53,7 @@ export function PreWeddingVideo({
   const [source] = useState(given);
   const video = useRef<HTMLVideoElement>(null);
   const done = useRef(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(!sound);
 
   const finish = useCallback(() => {
     if (done.current) return;
@@ -72,9 +75,26 @@ export function PreWeddingVideo({
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    el.muted = true;
-    void el.play().catch(() => undefined);
-  }, []);
+    if (!sound) {
+      el.muted = true;
+      void el.play().catch(() => undefined);
+      return;
+    }
+    /*
+     * Sound on by default (the couple's choice). The guest has tapped to open
+     * the invitation, which is what a browser asks for before it plays sound,
+     * so this is usually allowed; a browser that still refuses (iPhone Safari
+     * may) gets the film muted rather than a stopped frame, and the sound
+     * button is there as always.
+     */
+    el.muted = false;
+    el.play().catch(() => {
+      if (!video.current) return;
+      el.muted = true;
+      setMuted(true);
+      void el.play().catch(() => undefined);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /*
    * An embed cannot tell us when it has ended.
@@ -142,7 +162,7 @@ export function PreWeddingVideo({
             className="film-media"
             src={source.src}
             poster={source.poster || undefined}
-            autoPlay
+            autoPlay={!sound}
             muted={muted}
             playsInline
             preload="auto"

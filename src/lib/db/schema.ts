@@ -309,6 +309,8 @@ export const wedding = pgTable("wedding", {
   videoSkipLabel: text("video_skip_label").notNull().default("រំលងវីដេអូ"),
   /** The film's frame: "portrait" (the size of the invitation) or "original" (its own shape). */
   videoFrame: text("video_frame").notNull().default("portrait"),
+  /** The film starts with its sound on (when the browser allows it). */
+  videoSound: boolean("video_sound").notNull().default(false),
 
   /*
    * The couple's own artwork, on the four surfaces the app otherwise draws

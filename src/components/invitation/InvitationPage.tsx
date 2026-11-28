@@ -14,7 +14,8 @@ import { Couple } from "./Couple";
 import { Cover } from "./Cover";
 import { DateSection } from "./DateSection";
 import { DressColors } from "./DressColors";
-import { ImagePreload, invitationImages } from "./ImagePreload";
+import { ImagePreload, afterOpenImages, invitationImages } from "./ImagePreload";
+import { preloadImages } from "@/lib/imageLoader";
 import { OpeningReadyProvider, useOpeningReady } from "./openingReady";
 import { PreMusic } from "./PreMusic";
 import { LivePaper } from "./LivePaper";
@@ -203,6 +204,10 @@ export function InvitationPage({
   const tracked = useRef(false);
   const workspaceSlug = wedding.slug;
   const open = useCallback(() => setOpened(true), []);
+  /* the letter is open: fetch the gallery and the gift QR before the guest scrolls to them */
+  useEffect(() => {
+    if (opened) preloadImages(afterOpenImages(data));
+  }, [opened]); // eslint-disable-line react-hooks/exhaustive-deps
   const envelopeOver = useCallback(() => setEnvelopeDone(true), []);
   const veilCleared = useCallback(() => {
     setEnvelopeDone(true);
@@ -539,6 +544,7 @@ export function InvitationPage({
           source={filmSource ?? film}
           skipLabel={wedding.videoSkipLabel}
           frame={wedding.videoFrame}
+          sound={wedding.videoSound}
           gone={filmDone}
           onDone={() => setFilmDone(true)}
         />

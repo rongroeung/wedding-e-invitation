@@ -629,6 +629,8 @@ export const ADMIN_EN: Record<string, string> = {
   "មើលជាមុន": "Preview",
   "បិទ — មិនបង្ហាញនៅលើសំបុត្រទេ": "Off — not shown on invitations",
   "ទំហំវីដេអូ": "Video size",
+  "បើកសំឡេងវីដេអូជាលំនាំដើម": "Video sound on by default",
+  "ភ្លេងផ្ទៃខាងក្រោយស្ងាត់ពេលវីដេអូមានសំឡេង · កម្មវិធីរុករកខ្លះ (ជាពិសេស iPhone) អាចមិនអនុញ្ញាត — ពេលនោះវីដេអូចាក់ស្ងាត់ ហើយភ្ញៀវចុច «បើកសំឡេង»": "The background music waits while the video has sound · some browsers (iPhone especially) may not allow it; then the video plays muted and guests tap “Sound on”",
   "បញ្ឈរ = ពេញកម្ពស់ ទំហំដូចសំបុត្រ (វីដេអូផ្ដេកត្រូវកាត់ផ្នែកសងខាង) · ទំហំដើម = រូបរាងដើមរបស់វីដេអូ មិនកាត់ចេញ": "Portrait = full height, the size of the invitation (a landscape video loses its sides) · Original = the video's own shape, nothing cut off",
   "បញ្ឈរ · ទំហំដូចសំបុត្រ": "Portrait · the size of the invitation",
   "ទំហំដើមរបស់វីដេអូ": "The video's original size",

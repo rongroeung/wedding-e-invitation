@@ -1309,3 +1309,64 @@ Request: replace the closing thanks/wish (and the admin card "ពរជ័យប
   - played to the end with sound: same as skip;
   - no console errors;
   - tsc and `next build` are clean; test media and settings were removed.
+
+## Opening sound button, film sound default, gallery/KHQR after opening, workspace switch, gallery %
+
+**Opening sound (សំឡេងបើកសំបុត្រ) needed a tap**
+- **Not a code bug.** Tested: on a first visit, Chromium refuses sound before any tap (`NotAllowedError`) at phone and desktop sizes alike, and plays it on arrival only when the browser already trusts the site. The code already started it on the first tap.
+- **What's new:** `PreMusic` shows a sound button at the top right of the first page.
+  - While the browser refuses, it asks «ចុចដើម្បីបើកសំឡេង», with a slow glow.
+  - Once the sound plays, it's a speaker icon the guest can mute. While muted, taps on the page don't restart it.
+  - It goes away when the invitation is opened.
+- **Checked** (iPhone 13 emulation): ask → tap → playing → mute → page tap stays muted → unmute → open: the sound stops and the button is gone.
+
+**Film sound on by default** (admin → សំបុត្រ & ស៊ុម ៣មិតិ → វីដេអូ → «បើកសំឡេងវីដេអូជាលំនាំដើម»)
+- Migration `0057_video_sound.sql` adds `wedding.video_sound` (default off).
+- When on, the film starts with its sound. The open tap counts as the gesture the browser wants, so this is usually allowed.
+- If the browser still refuses, the film plays muted and the sound button is there as usual.
+- The background music waits while the film has sound (`holdMusic`).
+- **Checked:** with the browser blocking sound until a tap, after the open tap the film played with sound, the button read «បិទសំឡេង» and the music was paused.
+
+**Gallery and KHQR load after «បើកលិខិត»**
+- New `lib/imageLoader.ts`:
+  - fetches 3 photos side by side;
+  - reads each one as it arrives, for its percentage;
+  - keeps a `blob:` copy, so each photo is downloaded once;
+  - a photo from another site that blocks direct download falls back to a plain `<img>`, without a %.
+- Once the letter opens, `InvitationPage` asks for the gallery tiles, the gift QR, then each photo at lightbox size (`afterOpenImages`). They are no longer `<link rel=preload>`ed with the first screen, so the first screen isn't slowed and nothing is fetched twice.
+- **Checked:** no gallery or QR requests before «បើកលិខិត»; 13 requests after it (6 tiles, the QR, 6 lightbox sizes); no duplicates.
+
+**Gallery loading %**
+- Each tile shows a gold ring with its % until it arrives.
+- The lightbox shows the tile's smaller copy, slightly blurred, under the full size's %. Opening a photo moves it to the front of the queue. The KHQR also shows a %.
+- This also fixes the dark empty lightbox: the full-size photo was never fetched ahead.
+- **Checked:**
+  - with a 5 MB photo on a throttled connection, the % climbed 26 → 36 → 47 → … → 93 (390 px) and 27 → … → 99 (1440 px);
+  - the lightbox ring was squeezed to 18 px when nothing had arrived yet; fixed, now 78 × 78;
+  - screenshots reviewed.
+
+**Admin: switching workspace left the old data on screen**
+- **Cause:** the switch refreshed the server data, but the forms are client components that copied their values into state when they mounted.
+- **Fix:** `admin/layout.tsx` keys the page by workspace id, so it mounts afresh.
+- **Checked** with a temporary workspace:
+  - wedding info, groom field: main "សុខ វិសាល" → switch → the test workspace's name → switch back → "សុខ វិសាល";
+  - guests page: 3 → 0;
+  - the test workspace was deleted.
+
+tsc and `next build` are clean. All test media and settings were reverted.
+
+## The cover on a full-screen desktop: too big, button cut off
+
+- **Reproduced** at 1919×948 with the frame off: the cover's parts are sized as shares of the cover's height (crest 24cqh, names up to 58cqh, …). They added up to the whole screen, so the crest touched the top, the «បើកលិខិត» button touched the bottom, and on a taller window it was cut off. The `FitGroup` only ever fitted the width.
+- **Band frame:** the button was also cut off with the default band frame (before: button bottom 737 px, cover bottom 720 px). The cover was held in the middle band, because the "cover on a wide sheet" rule looked only for corner artwork (`.frame-corner-tl` / `.bt-tl`) and never found the band frame's corners, so it never rose into the paper between the hairlines.
+- **The fix:**
+  - `FitGroup` gains `fitHeight`. The live cover keeps within 90 % of its height, shrinking as one piece (zoom, floor 0.4), and refits when its height changes.
+  - On a large sheet the names take less of the height (`min(56cqw, 46cqh, 560px)`, was 64cqw/58cqh/640px), and so does the crest (19cqh, was 24cqh).
+  - A band frame's outer halves are marked `.frame-band-half` and count as its corners (a conservative stand-in for where the ornament is). The cover rises between them unless the gap is under 38 % of the card.
+- **Checked:**
+  - garden, frame off, at 1919×948 / 1919×1080 / 2560×1300 / 1440×900 / 1366×768 / 1280×720: always ~6–8 % of paper above the crest and below the button;
+  - phone 390×844 unchanged (zoom 1); 844×390 fits;
+  - frame on: the cover area grew from 466 to 639 px at 1919×948, and the button sits inside it;
+  - themes khmer, rosegate, royal and peacock, frame on and off, at 1919×948 and 1366×768: all fit;
+  - screenshots reviewed;
+  - tsc and `next build` are clean; theme and frame reset.

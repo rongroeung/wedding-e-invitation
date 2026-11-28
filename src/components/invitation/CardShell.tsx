@@ -82,12 +82,17 @@ export function CardShell({
     const el = sheet.current;
     if (!el) return;
     const measure = () => {
-      // the corner on show: the frame's own, or a botanical suite's
-      const corner = Array.from(el.querySelectorAll<HTMLElement>(".frame-corner-tl, .bt-tl")).find(
-        (c) => c.offsetWidth > 0,
-      );
+      // the corner on show: the frame's own, or a botanical suite's, or — for
+      // a band frame — the band's whole outer half, its ornament somewhere in it
+      const corner = Array.from(
+        el.querySelectorAll<HTMLElement>(".frame-corner-tl, .bt-tl, .frame-band-half"),
+      ).find((c) => c.offsetWidth > 0);
       const edges = el.querySelectorAll<HTMLElement>(":scope > .frame-edge");
-      if (!corner || edges.length < 2) {
+      // a band frame drawn wide leaves too narrow a gap between its halves
+      // for the cover to rise into: it stays in the middle (and fits there)
+      const narrow =
+        corner?.classList.contains("frame-band-half") && el.offsetWidth - 2 * corner.offsetWidth < 0.38 * el.offsetWidth;
+      if (!corner || edges.length < 2 || narrow) {
         el.removeAttribute("data-bands");
         return;
       }

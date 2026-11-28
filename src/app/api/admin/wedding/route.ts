@@ -185,6 +185,7 @@ const schema = z.object({
   videoPosterId: z.string().max(64).nullable().optional(),
   videoSkipLabel: z.string().max(40).optional(),
   videoFrame: z.enum(["portrait", "original"]).optional(),
+  videoSound: z.boolean().optional(),
 
   /*
    * The couple's own artwork.

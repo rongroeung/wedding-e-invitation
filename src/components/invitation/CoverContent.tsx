@@ -53,6 +53,7 @@ export function CoverContent({
   guest,
   action,
   reveal = false,
+  fitHeight = 0,
 }: {
   wedding: Wedding;
   guest: Guest | null;
@@ -65,6 +66,8 @@ export function CoverContent({
    * *page* — the velvet starting to part — and this component cannot know it.
    */
   reveal?: boolean;
+  /** the live cover: keep within this share of the cover's height (FitGroup) */
+  fitHeight?: number;
 }) {
   const name = coverName(wedding, guest);
   const date = new Date(wedding.weddingDate);
@@ -75,7 +78,7 @@ export function CoverContent({
      * rows (the guest's name, the time line) need, applied to every line, the
      * crest, the names and the gaps alike, as the invitation pages do.
      */
-    <FitGroup zoom min={0.62} className="cv">
+    <FitGroup zoom min={0.62} fitHeight={fitHeight} className="cv">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <Flourish role="crest" className="cv-crest" />
 

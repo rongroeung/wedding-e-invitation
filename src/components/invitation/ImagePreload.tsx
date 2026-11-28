@@ -46,8 +46,23 @@ export function ImagePreload({
  * preloading above and by the opening page, which waits for all of them
  * (useOpeningReady) before it lets the guest open the invitation.
  */
-export function invitationImages(data: InvitationData, opening: boolean, filmPoster = "") {
+/**
+ * What the guest opening the letter will soon see further down: the gallery's
+ * tiles, the gift QR, then each gallery photo at the size the lightbox shows
+ * it. Fetched (lib/imageLoader) as soon as the letter is opened.
+ */
+export function afterOpenImages(data: InvitationData) {
   const { wedding, gallery } = data;
+  const shown = wedding.showGallery ? gallery : [];
+  return [
+    ...shown.map((g) => photoSrc(g.mediaId, g.url, PHOTO_W.tile)),
+    wedding.giftEnabled ? mediaSrc(wedding.giftQrMediaId, wedding.giftQrUrl) : "",
+    ...shown.map((g) => photoSrc(g.mediaId, g.url, PHOTO_W.wide)),
+  ].filter(Boolean);
+}
+
+export function invitationImages(data: InvitationData, opening: boolean, filmPoster = "") {
+  const { wedding } = data;
   const theme = themeKeyOf(wedding.invitationTheme);
   const frame = frameConfig(wedding);
 
@@ -71,8 +86,8 @@ export function invitationImages(data: InvitationData, opening: boolean, filmPos
   const later = [
     photoSrc(wedding.groomPhotoId, wedding.groomPhotoUrl, PHOTO_W.portrait),
     photoSrc(wedding.bridePhotoId, wedding.bridePhotoUrl, PHOTO_W.portrait),
-    ...gallery.map((g) => photoSrc(g.mediaId, g.url, PHOTO_W.tile)),
-    mediaSrc(wedding.giftQrMediaId, wedding.giftQrUrl),
+    // the gallery and the gift QR are fetched once the letter is opened
+    // (galleryImages / lib/imageLoader), with a percentage
     photoSrc(wedding.venueMapMediaId, "", PHOTO_W.wide),
   ];
   const clean = (list: string[]) => list.filter((src) => src && !src.startsWith("data:"));
