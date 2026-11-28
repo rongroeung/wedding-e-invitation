@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef } from "react";
 import { useOpeningReadyState } from "./openingReady";
 
 /**
@@ -16,11 +15,10 @@ import { useOpeningReadyState } from "./openingReady";
  * loading. A tap that actually opens the invitation does not start it, so
  * the guest never hears a blip of it cut short.
  *
- * No page can play sound on arrival on a first visit: every browser refuses
- * until the guest has tapped once (tested: NotAllowedError on phone and
- * desktop alike). So a small sound button sits in the corner of the first
- * page. While the browser is refusing it asks for the tap (“ចុចដើម្បីបើកសំឡេង”);
- * once the sound plays it is a quiet speaker the guest can mute.
+ * No page can play sound on arrival on a first visit: browsers refuse until
+ * the guest has touched the page once (tested: NotAllowedError on phone and
+ * desktop alike). There is no button asking for that touch (the couple's
+ * choice): the sound simply begins with the guest's first touch or click.
  */
 export function PreMusic({ src, loop, playing }: { src: string; loop: boolean; playing: boolean }) {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -29,11 +27,6 @@ export function PreMusic({ src, loop, playing }: { src: string; loop: boolean; p
   readyRef.current = ready;
   const playingRef = useRef(playing);
   playingRef.current = playing;
-  /* "waiting": the browser has not allowed it yet · "on" · "off": the guest muted it */
-  const [sound, setSound] = useState<"waiting" | "on" | "off">("waiting");
-  const offRef = useRef(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!src) return;
@@ -42,12 +35,8 @@ export function PreMusic({ src, loop, playing }: { src: string; loop: boolean; p
     a.preload = "auto";
     a.setAttribute("playsinline", "");
     audio.current = a;
-    const onPlay = () => setSound("on");
-    const onPause = () => setSound(offRef.current ? "off" : "waiting");
-    a.addEventListener("playing", onPlay);
-    a.addEventListener("pause", onPause);
     const tryPlay = () => {
-      if (!playingRef.current || !a.paused || offRef.current) return;
+      if (!playingRef.current || !a.paused) return;
       a.play().catch(() => {
         /* not yet allowed: the next gesture starts it */
       });
@@ -59,12 +48,11 @@ export function PreMusic({ src, loop, playing }: { src: string; loop: boolean; p
       const t = e.target as Element | null;
       // this tap opens the invitation: let the opening's own music take over
       if (readyRef.current && t && typeof t.closest === "function" && t.closest("[data-open-control]")) return;
-      // the sound button handles its own tap
-      if (t && typeof t.closest === "function" && t.closest("[data-premusic-toggle]")) return;
       tryPlay();
     };
     const opts: AddEventListenerOptions = { capture: true, passive: true };
-    const types = ["pointerdown", "touchend", "keydown"];
+    // every event a browser counts as the guest's own gesture
+    const types = ["pointerdown", "mousedown", "touchend", "click", "keydown"];
     types.forEach((type) => document.addEventListener(type, onGesture, opts));
 
     // a phone put away: be quiet, and carry on when the guest comes back
@@ -77,8 +65,6 @@ export function PreMusic({ src, loop, playing }: { src: string; loop: boolean; p
     return () => {
       types.forEach((type) => document.removeEventListener(type, onGesture, opts));
       document.removeEventListener("visibilitychange", onVisibility);
-      a.removeEventListener("playing", onPlay);
-      a.removeEventListener("pause", onPause);
       a.pause();
       a.removeAttribute("src");
       a.load();
@@ -107,37 +93,5 @@ export function PreMusic({ src, loop, playing }: { src: string; loop: boolean; p
     return () => cancelAnimationFrame(raf);
   }, [playing]);
 
-  if (!src || !mounted || !playing) return null;
-  const toggle = () => {
-    const a = audio.current;
-    if (!a) return;
-    if (a.paused) {
-      offRef.current = false;
-      a.play().catch(() => setSound("waiting"));
-    } else {
-      offRef.current = true;
-      a.pause();
-    }
-  };
-  return createPortal(
-    <button
-      type="button"
-      data-premusic-toggle=""
-      onClick={toggle}
-      className={`premusic-toggle ${sound === "waiting" ? "premusic-toggle-ask" : ""}`}
-      aria-label={sound === "on" ? "បិទសំឡេង" : "បើកសំឡេង"}
-      aria-pressed={sound === "on"}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-        <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4v-5Z" strokeLinejoin="round" />
-        {sound === "on" ? (
-          <path d="M16 9c1.4 1.6 1.4 4.4 0 6m2.7-8.6c2.6 2.8 2.6 8.4 0 11.2" strokeLinecap="round" />
-        ) : (
-          <path d="m16 9.5 4.5 5m0-5-4.5 5" strokeLinecap="round" />
-        )}
-      </svg>
-      {sound === "waiting" && <span className="premusic-toggle-label">ចុចដើម្បីបើកសំឡេង</span>}
-    </button>,
-    document.body,
-  );
+  return null;
 }

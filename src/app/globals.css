@@ -4308,6 +4308,21 @@ html[data-fx] .cv-crest::after { animation-delay: 3s; }
   }
 }
 
+/* ── The cover on a phone with a frame ───────────────────────────────────
+ * The frame's head and foot take a band at the top and bottom of the screen,
+ * sized by the card's width, so on a phone with a large frame the cover was
+ * left the middle of a short screen and its parts (sized against that height)
+ * shrank, while the bands stood as empty paper between the corners. The
+ * cover rises half way into each band: only its narrow top and bottom (the
+ * crest, the button) reach in there, centred and clear of the corners; the
+ * hairline and fleuron near the outer edge stay clear. */
+@media (max-width: 899px) {
+  .card-sheet[data-band-edges] .cover-root {
+    top: calc(var(--band-top) * -0.5);
+    bottom: calc(var(--band-bottom) * -0.5);
+  }
+}
+
 /* ══ The wedding day section ════════════════════════════════════════════════
  * A pool of warm light behind the date instead of a flat band, the date and
  * the countdown figures struck in foil (a gold ramp clipped to the letters,
@@ -5576,39 +5591,3 @@ html[data-paper-dark] .cv-guest { text-shadow: 0 1px 0 rgb(0 0 0 / 0.35), 0 0 22
   border: 1px solid currentColor;
   background: rgb(255 255 255 / 0.25);
 }
-
-/* ══ The opening sound's button (PreMusic.tsx) ═══════════════════════════════
- * Top right of the first page, above the opening (z 80). While the browser
- * has not allowed sound yet it asks for the tap, with a slow glow; once the
- * sound plays it is just a quiet speaker. */
-.premusic-toggle {
-  position: fixed;
-  top: max(0.9rem, env(safe-area-inset-top));
-  right: 0.9rem;
-  z-index: 90;
-  display: inline-flex;
-  height: 2.6rem;
-  min-width: 2.6rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0 0.7rem;
-  border-radius: 999px;
-  border: 1px solid rgb(201 162 94 / 0.55);
-  background: rgb(255 250 240 / 0.82);
-  color: #6b4a1f;
-  box-shadow: 0 6px 18px -8px rgb(60 35 10 / 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  cursor: pointer;
-  transition: background 300ms ease, transform 300ms ease;
-}
-.premusic-toggle:hover { transform: scale(1.04); }
-.premusic-toggle svg { width: 1.15rem; height: 1.15rem; flex: none; }
-.premusic-toggle-label { font-size: 0.78rem; line-height: 1; white-space: nowrap; }
-.premusic-toggle-ask { animation: premusic-glow 2.4s ease-in-out infinite; }
-@keyframes premusic-glow {
-  0%, 100% { box-shadow: 0 6px 18px -8px rgb(60 35 10 / 0.45), 0 0 0 0 rgb(201 162 94 / 0.45); }
-  50% { box-shadow: 0 6px 18px -8px rgb(60 35 10 / 0.45), 0 0 0 7px rgb(201 162 94 / 0); }
-}
-@media (prefers-reduced-motion: reduce) { .premusic-toggle-ask { animation: none; } }

@@ -92,14 +92,18 @@ export function CardShell({
       // for the cover to rise into: it stays in the middle (and fits there)
       const narrow =
         corner?.classList.contains("frame-band-half") && el.offsetWidth - 2 * corner.offsetWidth < 0.38 * el.offsetWidth;
-      if (!corner || edges.length < 2 || narrow) {
+      if (!corner || edges.length < 2) {
         el.removeAttribute("data-bands");
+        el.removeAttribute("data-band-edges");
         return;
       }
       el.style.setProperty("--band-top", `${edges[0].offsetHeight}px`);
       el.style.setProperty("--band-bottom", `${edges[edges.length - 1].offsetHeight}px`);
       el.style.setProperty("--corner-w", `${corner.offsetWidth}px`);
-      el.setAttribute("data-bands", "");
+      // the bands are there (a phone's cover rises part way into them,
+      // globals.css "The cover on a phone with a frame")
+      el.setAttribute("data-band-edges", "");
+      el.toggleAttribute("data-bands", !narrow);
     };
     measure();
     const ro = new ResizeObserver(measure);

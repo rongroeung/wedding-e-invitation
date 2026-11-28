@@ -11,6 +11,12 @@ import { CARD_SCROLL_ID } from "./CardShell";
 /** រូបភាពអនុស្សាវរីយ៍ — magazine-style masonry gallery with a swipe lightbox. */
 export function Gallery({ images }: { images: GalleryImage[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  /* which photos are landscape, learnt as each arrives (a phone shows two
+     portraits side by side, a landscape photo across the row) */
+  const [wide, setWide] = useState<Record<string, boolean>>({});
+  const onShape = useCallback((id: string, landscape: boolean) => {
+    setWide((w) => (w[id] === landscape ? w : { ...w, [id]: landscape }));
+  }, []);
   const [mounted, setMounted] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -136,18 +142,23 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
       <div className="mx-auto max-w-3xl">
         <SectionTitle title="រូបភាពអនុស្សាវរីយ៍" />
 
-        <div className="reveal columns-1 gap-3 sm:columns-3 sm:gap-4">
+        {/* a phone: two columns, a portrait photo in each, a landscape one
+            across both (`dense` fills a gap a landscape photo would leave);
+            a wider screen: the three-column masonry */}
+        <div className="reveal grid grid-cols-2 gap-3 [grid-auto-flow:row_dense] sm:block sm:columns-3 sm:gap-4">
           {images.map((image, index) => (
             <button
               key={image.id}
               type="button"
               onClick={() => setOpenIndex(index)}
-              className="group mb-3 block w-full overflow-hidden rounded-2xl bg-cream shadow-card sm:mb-4"
+              className={`group block w-full overflow-hidden rounded-2xl bg-cream shadow-card sm:mb-4 sm:break-inside-avoid ${
+                wide[image.id] ? "col-span-2" : "col-span-1"
+              }`}
               aria-label={image.caption || `រូបភាពទី ${index + 1}`}
             >
               <span className="relative block overflow-hidden rounded-2xl bg-gold-sheen p-[1.5px]">
                 <span className="block overflow-hidden rounded-[14px] bg-cream">
-                  <Tile image={image} />
+                  <Tile image={image} landscape={Boolean(wide[image.id])} onShape={onShape} />
                 </span>
                 {image.caption && (
                   <span className="gallery-caption khmer-wrap">
@@ -166,7 +177,15 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
 }
 
 /** A gallery tile: its percentage until it has arrived (lib/imageLoader), then the photo. */
-function Tile({ image }: { image: GalleryImage }) {
+function Tile({
+  image,
+  landscape,
+  onShape,
+}: {
+  image: GalleryImage;
+  landscape: boolean;
+  onShape: (id: string, landscape: boolean) => void;
+}) {
   const { url, progress, done } = useImage(photoSrc(image.mediaId, image.url, PHOTO_W.tile));
   if (!done || !url)
     return (
@@ -180,7 +199,12 @@ function Tile({ image }: { image: GalleryImage }) {
       src={url}
       alt={image.caption || "អនុស្សាវរីយ៍"}
       decoding="async"
-      className="w-full animate-fadeIn transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
+      onLoad={(e) => onShape(image.id, e.currentTarget.naturalWidth > e.currentTarget.naturalHeight * 1.05)}
+      /* side by side on a phone, the two portraits share one shape so the row
+         lines up; a landscape photo and every photo on a wider screen keep their own */
+      className={`w-full animate-fadeIn transition-transform duration-[900ms] ease-out group-hover:scale-[1.05] ${
+        landscape ? "" : "aspect-[3/4] object-cover sm:aspect-auto"
+      }`}
     />
   );
 }

@@ -20,6 +20,7 @@ export function FitGroup({
   min = 0.6,
   zoom = false,
   fitHeight = 0,
+  grow = 1,
   children,
 }: {
   as?: ElementType;
@@ -39,6 +40,13 @@ export function FitGroup({
    * keeps a margin above and below. 0 = width only.
    */
   fitHeight?: number;
+  /**
+   * With `fitHeight`: the most the block may grow (CSS zoom above 1) when its
+   * box has room to spare — the cover in a short framed card, whose parts are
+   * sized against that short box and would otherwise stand small in the middle
+   * of empty paper. Never past what its one-line rows have room for. 1 = never grow.
+   */
+  grow?: number;
   children: ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
@@ -58,12 +66,16 @@ export function FitGroup({
       }
       const current = zoom ? 1 : parseFloat(el.style.getPropertyValue("--fit")) || 1;
       let scale = 1;
+      let roomW = Infinity; // how much the one-line rows could grow
       for (const cell of cells) {
         const inner = cell.firstElementChild as HTMLElement | null;
         if (!inner) continue;
         const natural = inner.getBoundingClientRect().width / current;
         const room = cell.clientWidth;
-        if (natural > 0 && room > 0) scale = Math.min(scale, room / natural);
+        if (natural > 0 && room > 0) {
+          scale = Math.min(scale, room / natural);
+          roomW = Math.min(roomW, room / natural);
+        }
       }
       const wraps = scale < min;
       let fit = scale >= 1 ? 1 : Math.max(min, scale * 0.995);
@@ -73,12 +85,16 @@ export function FitGroup({
         const room = (parent.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) * fitHeight;
         const natural = el.getBoundingClientRect().height;
         if (room > 0 && natural > room) fit = Math.min(fit, Math.max(0.4, (room / natural) * 0.995));
+        else if (room > 0 && natural > 0 && grow > 1 && fit >= 1) {
+          // room to spare: grow, as far as the height, the rows and `grow` allow
+          fit = Math.max(1, Math.min(grow, room / natural, roomW) * 0.995);
+        }
       }
       // a hair under the exact fit, so rounding never tips a line over
-      const fitted = fit >= 1 ? "1" : fit.toFixed(3);
+      const fitted = fit === 1 ? "1" : fit.toFixed(3);
       if (zoom) {
         // the whole block at one scale; the lines themselves stay at full size
-        if (Number(fitted) < 1) {
+        if (Number(fitted) !== 1) {
           el.style.setProperty("zoom", fitted);
           // for a block whose width is set in container units, which a zoom
           // would shrink along with the text (see .cv in globals.css)
@@ -120,7 +136,7 @@ export function FitGroup({
       ro.disconnect();
       roParent.disconnect();
     };
-  }, [min, zoom, fitHeight]);
+  }, [min, zoom, fitHeight, grow]);
 
   return (
     <Tag ref={box} className={`fit-group ${className ?? ""}`}>

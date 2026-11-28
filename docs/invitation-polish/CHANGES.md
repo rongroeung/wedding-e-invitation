@@ -1370,3 +1370,28 @@ tsc and `next build` are clean. All test media and settings were reverted.
   - themes khmer, rosegate, royal and peacock, frame on and off, at 1919×948 and 1366×768: all fit;
   - screenshots reviewed;
   - tsc and `next build` are clean; theme and frame reset.
+
+## Theme 2 cover on a phone, opening sound without a button, gallery two-up on phones
+
+**The cover in a framed card on a phone was small** (Theme 2, or any theme with a large frame)
+- **Cause:** the cover lives between the frame's head and foot. On a phone their height follows the card's width, about 116 px each at frame size 100 %, so the cover had a short box. Its crest, names, date and venue are sized against that box's height, so they came out small while the bands stood as empty paper.
+- **Reproduced** at 369×640 with frame size 100 %: names 129 px wide (in the guest's screenshot, ~132), content 325 px tall in the middle of the screen.
+- **Fix:**
+  - `CardShell` reports the bands (`data-band-edges`) whenever there is a frame. On screens under 900 px the cover rises half way into each band (globals.css, "The cover on a phone with a frame"). Only its narrow top and bottom (the crest, the button) reach in there, centred and clear of the corners and the hairline.
+  - `FitGroup` may also grow the cover (`grow`, up to 1.3) when its box has room to spare. It never grows past what its one-line rows (the guest's name, the time) allow.
+- **Checked:**
+  - at 369×640, names went 129 → 191 px at frame size 100 %, 153 → 204 at 80 %, and 176 → 217 at 60 %;
+  - the Khmer theme on a phone fits; desktop 1919×948 is unchanged;
+  - before/after screenshots reviewed.
+
+**Opening sound: the «ចុចដើម្បីបើកសំឡេង» button is removed** (the couple's choice)
+- The sound plays by itself where the browser allows it (a site it already trusts), and otherwise with the guest's first touch or click.
+- `click` and `mousedown` were added to the events that start it.
+- **Checked:** no button on the page; the sound plays on arrival when autoplay is allowed, and after one tap on a phone and on a desktop when it isn't (the browser refuses before that tap: NotAllowedError).
+
+**Gallery: two portrait photos side by side on a phone**
+- Under 640 px the gallery is a two-column grid. A portrait photo takes one column, cropped to 3:4 so the pair lines up; a landscape photo, known once it has loaded, spans both. `grid-auto-flow: dense` fills a gap a landscape photo would leave, which can move a portrait up one place.
+- Wider screens keep the three-column masonry.
+- **Checked** with 4 portrait and 2 landscape test photos at 390 px: portraits 170×226 in pairs, landscapes 350 wide; at 1440 px the masonry is unchanged.
+
+tsc and `next build` are clean. Test data, theme, frame size and gallery restored.
